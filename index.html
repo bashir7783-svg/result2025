@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auto Marksheet Creator</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+@page{size:landscape;margin:15mm}
+@media print{
+body{background:white;padding:0}
+body::before{display:none}
+.container{max-width:100%;box-shadow:none;background:white}
+input,button,.print-btn{display:none}
+.marksheet{page-break-inside:avoid}
+}
+body{
+font-family:Arial,sans-serif;
+min-height:100vh;
+display:flex;
+justify-content:center;
+padding:15px;
+background:linear-gradient(to bottom,#a1c4fd,#c2e9fb);
+position:relative
+}
+body::before{
+content:"";
+position:absolute;
+width:100%;height:100%;
+background:url('https://lh3.googleusercontent.com/gps-cs-s/AG0ilSz3n5AEX7bkp89e2RO5XrwkTFbPjuFu6KUYBMps8mtr5FsWL7EOdMNzCID6o9Lc15J5BOzy-lHa6KKC_6h3j5OA3jwFm_RNwwnT834QdxpamrdfVoyt9cuNBhaDIDMohcCuIr0C=s1360-w1360-h1020-rw') center/cover fixed;
+opacity:.25;z-index:0
+}
+.container{
+z-index:1;
+background:rgba(255,255,255,.25);
+backdrop-filter:blur(20px);
+padding:25px;
+border-radius:25px;
+max-width:1000px;width:100%
+}
+h2{text-align:center}
+.programmer{text-align:center;font-size:14px;font-weight:bold;margin-bottom:10px}
+input,button{
+width:100%;
+padding:12px;
+margin-top:12px;
+border-radius:12px;
+border:1px solid #555;
+font-size:16px
+}
+button{
+background:linear-gradient(90deg,#ff8a65,#f50057);
+color:white;font-weight:bold;
+border:none;
+cursor:pointer
+}
+.marksheet{
+margin-top:20px;
+padding:20px;
+border-radius:20px;
+background:rgba(255,255,255,.35)
+}
+.student-info{
+text-align:center;
+margin:15px 0;
+font-size:15px;
+line-height:1.8
+}
+.rank{font-size:18px;font-weight:bold;color:#1a237e}
+.table-wrap{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{
+border:1px solid #555;
+padding:6px;
+font-size:13px;
+text-align:center
+}
+.pass{color:green;font-weight:bold}
+.fail{color:red;font-weight:bold}
+.signature{
+margin-top:35px;
+display:flex;
+justify-content:space-between;
+font-weight:bold;
+flex-wrap:wrap;
+gap:20px
+}
+.signature div{text-align:center;width:45%}
+.signature span{
+display:block;
+margin-top:40px;
+border-top:1px solid #000;
+padding-top:5px
+}
+.print-btn{
+margin-top:20px;
+background:linear-gradient(90deg,#4caf50,#2e7d32)
+}
+@media(max-width:600px){
+.student-info{font-size:14px}
+.signature div{width:100%}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h2>Marksheet</h2>
+<p class="programmer">Programmer Md. Bashir Ahamed</p>
+
+<input id="className" placeholder="Enter Class ">
+<input id="sectionName" placeholder="Enter Section ">
+<input id="rollNumber" placeholder="Enter Roll Number">
+<button id="generateBtn">Generate Marksheet</button>
+
+<div id="marksheet" class="marksheet" style="display:none"></div>
+<button class="print-btn" onclick="window.print()" style="display:none">🖨️ Print Marksheet</button>
+</div>
+
+<script>
+const subjectOrder=[
+"English First Paper","English Second Paper","Bangla First Paper","Bangla Second Paper",
+"Math","ICT","BGS","Science","Religion"
+];
+
+const students=[
+{
+name:"Rahim Ahmed",
+class:"5",
+section:"A",
+roll:"1",
+marks:{
+"English First Paper":{obj:25,sub:55},
+"English Second Paper":{obj:24,sub:50},
+"Bangla First Paper":{obj:26,sub:56},
+"Bangla Second Paper":{obj:25,sub:52},
+"Math":{obj:28,sub:60},
+"ICT":{obj:8,sub:35},
+"BGS":{obj:24,sub:50},
+"Science":{obj:26,sub:55},
+"Religion":{obj:27,sub:58}
+}
+},
+{
+name:"Najifa Akter",
+class:"seven",
+section:"c",
+roll:"1",
+marks:{
+"English First Paper":{obj:22,sub:45},
+"English Second Paper":{obj:20,sub:42},
+"Bangla First Paper":{obj:24,sub:48},
+"Bangla Second Paper":{obj:23,sub:46},
+"Math":{obj:25,sub:52},
+"ICT":{obj:7,sub:30},
+"BGS":{obj:22,sub:45},
+"Science":{obj:23,sub:48},
+"Religion":{obj:24,sub:50}
+}
+}
+];
+
+function calculatePositions(){
+let totals=students.map(s=>{
+let sum=0;
+subjectOrder.forEach(sub=>{
+if(sub==="English First Paper" || sub==="English Second Paper"){
+sum+=s.marks[sub].sub;
+}else{
+sum+=s.marks[sub].obj+s.marks[sub].sub;
+}
+});
+return{roll:s.roll,total:sum};
+});
+totals.sort((a,b)=>b.total-a.total);
+let pos={};
+totals.forEach((s,i)=>pos[s.roll]=i+1);
+return pos;
+}
+const ordinal=n=>{
+if(n%100>=11&&n%100<=13)return n+"th";
+return n%10==1?n+"st":n%10==2?n+"nd":n%10==3?n+"rd":n+"th";
+};
+
+generateBtn.onclick=()=>{
+const cls=className.value.trim();
+const sec=sectionName.value.trim();
+const roll=rollNumber.value.trim();
+const student=students.find(s=>s.class===cls&&s.section===sec&&s.roll===roll);
+if(!student)return alert("Student not found");
+
+let rows="",total=0;
+
+subjectOrder.forEach(s=>{
+let o=student.marks[s].obj;
+let sb=student.marks[s].sub;
+let t=(s==="English First Paper" || s==="English Second Paper") ? sb : o+sb; 
+total+=t;
+
+let objFull=30, subFull=70, full=100;
+if(s==="ICT"){ objFull=10; subFull=40; full=50; }
+
+// ✅ Corrected English papers full marks
+if(s==="English First Paper"){ subFull=100; full=100; }
+if(s==="English Second Paper"){ subFull=50; full=50; }
+
+// For English papers, remove objective fields
+if(s==="English First Paper" || s==="English Second Paper"){
+rows+=`
+<tr>
+<td>${s}</td>
+<td>-</td><td>-</td>
+<td>${subFull}</td><td>${sb}</td>
+<td>${subFull}</td><td>${sb}</td>
+</tr>`;
+}else{
+rows+=`
+<tr>
+<td>${s}</td>
+<td>${objFull}</td><td>${o}</td>
+<td>${subFull}</td><td>${sb}</td>
+<td>${full}</td><td>${t}</td>
+</tr>`;
+}
+});
+
+const percent=(total/(subjectOrder.length*100)*100).toFixed(2);
+const result=percent>=40?"PASS":"FAIL";
+
+marksheet.style.display="block";
+document.querySelector(".print-btn").style.display="block";
+
+marksheet.innerHTML=`
+<h3 style="text-align:center">Dolairpar Govt Primary School</h3>
+
+<div class="student-info">
+<div><b>Name:</b> ${student.name}</div>
+<div><b>Class:</b> ${cls} &nbsp; <b>Section:</b> ${sec}</div>
+<div><b>Roll:</b> ${roll}</div>
+<div><b>Exam:</b> Annual 2025</div>
+<div class="rank">Place / Rank: ${ordinal(calculatePositions()[roll])}</div>
+</div>
+
+<div class="table-wrap">
+<table>
+<tr>
+<th rowspan="2">Subject</th>
+<th colspan="2">Objective</th>
+<th colspan="2">Subjective</th>
+<th rowspan="2">Full</th>
+<th rowspan="2">Obtained</th>
+</tr>
+<tr>
+<th>Full</th><th>Marks</th><th>Full</th><th>Marks</th>
+</tr>
+${rows}
+</table>
+</div>
+
+<div><b>Total:</b> ${total}</div>
+<div><b>Percentage:</b> ${percent}%</div>
+<div><b>Result:</b> <span class="${result=="PASS"?"pass":"fail"}">${result}</span></div>
+
+<div class="signature">
+<div><span>Class Teacher<br>Md. Bashir Ahamed</span></div>
+<div><span>Head Teacher<br>Salahuddin</span></div>
+</div>`;
+};
+</script>
+</body>
+</html>
